@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Budget Tracker</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #243b55;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 40px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin: 15px auto;
+            border-radius: 15px;
+            max-width: 700px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .dashboard .card {
+            min-width: 180px;
+        }
+
+        input, select, button {
+            padding: 12px;
+            margin: 8px;
+            width: 80%;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #198754;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background: #146c43;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background: #198754;
+            color: white;
+        }
+
+        .edit-btn {
+            color: white;
+            background: #0d6efd;
+            padding: 7px 12px;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+
+        .delete-btn {
+            color: white;
+            background: #dc3545;
+            padding: 7px 12px;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+
+        .warning {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #198754;
+            font-weight: bold;
+        }
+
+        .filter-label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        progress {
+            width: 100%;
+            height: 25px;
+            accent-color: #198754;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Smart Budget Tracker</h1>
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+
+        <div class="card">
+            <h2>Total Income</h2>
+            <h2>₹ {{ income }}</h2>
+        </div>
+
+        <div class="card">
+            <h2>Total Expense</h2>
+            <h2>₹ {{ expense }}</h2>
+        </div>
+
+        <div class="card">
+            <h2>Balance</h2>
+            <h2>₹ {{ balance }}</h2>
+        </div>
+
+    </div>
+
+    <!-- Add Transaction -->
+<div class="card">
+    <h2>Add Transaction</h2>
+
+    <form action="/add" method="POST">
+
+        <input type="number" name="amount"
+               placeholder="Enter Amount"
+               min="0.01" step="0.01" required>
+
+        <select name="type" required>
+            <option value="">Select Type</option>
+            <option value="Income">Income</option>
+            <option value="Expense">Expense</option>
+        </select>
+
+        <input type="text" name="category"
+               placeholder="Enter Category" required>
+
+        <label class="filter-label">Transaction Date</label>
+
+        <input type="date" name="date" required>
+
+        <button type="submit">Add Transaction</button>
+
+    </form>
+</div>
+<!-- Monthly Budget -->
+<div class="card">
+    <h2>Set Monthly Budget</h2>
+
+    <form action="/set_budget" method="POST">
+        <input type="number" name="monthly_limit"
+               placeholder="Enter Monthly Budget"
+               min="0.01" step="0.01" required>
+
+        <button type="submit">Save Budget</button>
+    </form>
+
+    {% if monthly_limit is not none %}
+
+        <h3>Monthly Budget: ₹ {{ monthly_limit }}</h3>
+
+        <h3>Current Month Expense: ₹ {{ current_month_expense }}</h3>
+
+        <h3>Remaining Budget: ₹ {{ remaining_budget }}</h3>
+
+        {% set percentage = (current_month_expense / monthly_limit * 100) if monthly_limit > 0 else 0 %}
+
+        <h3>Budget Used: {{ percentage | round(1) }}%</h3>
+
+        <progress
+            value="{{ current_month_expense }}"
+            max="{{ monthly_limit }}">
+        </progress>
+
+        {% if remaining_budget < 0 %}
+            <p class="warning">
+                Warning! Monthly budget exceeded.
+            </p>
+        {% else %}
+            <p class="success">
+                You are within your monthly budget.
+            </p>
+        {% endif %}
+
+    {% else %}
+        <p>No monthly budget set yet.</p>
+    {% endif %}
+</div>
+    <!-- Search and Filter Transactions -->
+    <div class="card">
+        <h2>Search and Filter Transactions</h2>
+
+        <form action="/" method="GET">
+
+            <label class="filter-label">Search by Category</label>
+
+            <input type="text" name="search"
+                   placeholder="Enter category"
+                   value="{{ search }}">
+
+            <label class="filter-label">Transaction Type</label>
+
+            <select name="filter">
+                <option value="All"
+                {% if filter_type == 'All' %}selected{% endif %}>
+                    All Transactions
+                </option>
+
+                <option value="Income"
+                {% if filter_type == 'Income' %}selected{% endif %}>
+                    Income
+                </option>
+
+                <option value="Expense"
+                {% if filter_type == 'Expense' %}selected{% endif %}>
+                    Expense
+                </option>
+            </select>
+
+            <label class="filter-label">Start Date</label>
+
+            <input type="date" name="start_date"
+                   value="{{ start_date }}">
+
+            <label class="filter-label">End Date</label>
+
+            <input type="date" name="end_date"
+                   value="{{ end_date }}">
+
+            <button type="submit">Apply Filters</button>
+
+        </form>
+
+        <a href="/">
+            <button type="button">Clear Filters</button>
+        </a>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="card">
+        <h2>Transaction History</h2>
+
+        <table>
+            <tr>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Action</th>
+            </tr>
+
+            {% for transaction in transactions %}
+            <tr>
+                <td>{{ transaction['type'] }}</td>
+                <td>{{ transaction['category'] }}</td>
+                <td>₹ {{ transaction['amount'] }}</td>
+                <td>{{ transaction['date'] or 'N/A' }}</td>
+
+                <td>
+                    <a class="edit-btn"
+                       href="/edit/{{ transaction['id'] }}">
+                        Edit
+                    </a>
+
+                    <a class="delete-btn"
+                       href="/delete/{{ transaction['id'] }}"
+                       onclick="return confirm('Are you sure?')">
+                        Delete
+                    </a>
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="5">No transactions available.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <!-- Download Report -->
+    <div class="card">
+        <h2>Download Transaction Report</h2>
+
+        <a href="/download">
+            <button type="button">Download CSV Report</button>
+        </a>
+    </div>
+
+    <!-- Monthly Expense Summary -->
+    <div class="card">
+        <h2>Monthly Expense Summary</h2>
+
+        <table>
+            <tr>
+                <th>Month</th>
+                <th>Year</th>
+                <th>Total Expense</th>
+            </tr>
+
+            {% for item in monthly_expenses %}
+            <tr>
+                <td>{{ item['month'] }}</td>
+                <td>{{ item['year'] }}</td>
+                <td>₹ {{ item['total'] }}</td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="3">No monthly expenses available.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    <!-- Monthly Income and Expense -->
+    <div class="card">
+        <h2>Monthly Income and Expense</h2>
+
+        {% if monthly_chart %}
+            {{ monthly_chart | safe }}
+        {% else %}
+            <p>No dated transactions available yet.</p>
+        {% endif %}
+    </div>
+    <!-- Category-wise Expense Analysis -->
+<div class="card">
+    <h2>Category-wise Expense Analysis</h2>
+
+    {{ category_chart | safe }}
+</div>
+    <!-- Expense Pie Chart -->
+    <div class="card">
+        <h2>Expense Distribution</h2>
+        {{ chart | safe }}
+    </div>
+
+</body>
+</html>
